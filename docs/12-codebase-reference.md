@@ -16,7 +16,7 @@ Expo/React Native app — AI nutritionist for Indian eaters, *"Eat well. Live be
 
 ## 2. Stack
 
-Expo SDK **56.0.6** · RN **0.85.3** · React **19.2.3** · TS ~6.0.3 · `expo-router` ~56.2.7 (file-based, typed routes) · **New Arch enabled** · Supabase (Postgres + Deno edge fns) · OpenAI **gpt-5.6-luna** (recipes/nudge: gpt-4o-mini), server-side only · Reanimated **4.3.1** + worklets 0.8.3 · `expo-secure-store` sessions · PostHog · lucide icons · `expo-updates` OTA (runtimeVersion = appVersion).
+Expo SDK **56.0.6** · RN **0.85.3** · React **19.2.3** · TS ~6.0.3 · `expo-router` ~56.2.7 (file-based, typed routes) · **New Arch enabled** · Supabase (Postgres + Deno edge fns) · OpenAI **gpt-5.6-luna** (daily-nudge: gpt-4o-mini), server-side only · Reanimated **4.3.1** + worklets 0.8.3 · `expo-secure-store` sessions · PostHog · lucide icons · `expo-updates` OTA (runtimeVersion = appVersion).
 
 **Styling: `StyleSheet.create`.** NativeWind 4 + Tailwind 3 are installed and `global.css` imported, but screens don't use them.
 
@@ -83,7 +83,7 @@ Supabase Auth + Google OAuth (`expo-auth-session` + `expo-web-browser`), session
 
 ## 7. AI / edge functions
 
-All AI is server-side Deno. **The client never holds a model key.** `lookup-nutrition`, `lookup-nutrition-photo`, `generate-meal-plan` and `swap-meal` use `gpt-5.6-luna` (`reasoning_effort: "none"`, no `temperature`) since 2026-12-15 — only text lookup was evaluated (`docs/18-evals.md`). `get-recipe` and `daily-nudge` still use `gpt-4o-mini`. `generate-meal-plan` no longer writes its fallback plan to `meal_plan_cache`.
+All AI is server-side Deno. **The client never holds a model key.** `lookup-nutrition`, `lookup-nutrition-photo`, `generate-meal-plan`, `swap-meal` and `get-recipe` use `gpt-5.6-luna` (`reasoning_effort: "none"`, no `temperature`) since 2026-12-15 — only text lookup was evaluated (`docs/18-evals.md`). `daily-nudge` (orphaned) still uses `gpt-4o-mini`. `generate-meal-plan` no longer writes its fallback plan to `meal_plan_cache`.
 
 ### `_shared/ai-guard.ts` (277 lines) — the pattern every endpoint follows
 

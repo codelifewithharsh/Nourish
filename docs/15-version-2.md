@@ -84,7 +84,7 @@ Four migrations, `20260906000001`–`4`, all **additive** and applied.
 ## 8. Known loose ends
 
 - **Fixed 2026-12-15:** `lookup-nutrition` now uses `gpt-5.6-luna`, and its cache key keeps quantities (`v2:` prefix). See `docs/plans/ship-luna-nutrition.md`.
-- **2026-12-15:** photo logging, meal plans and swaps also moved to `gpt-5.6-luna` — **not evaluated**; watch `ai_usage_log` (`openai_error`, and `meta.fallback` on `meal_plan`) after deploy.
+- **2026-12-15:** photo logging, meal plans, swaps and recipes also moved to `gpt-5.6-luna` — **not evaluated**; watch `ai_usage_log` (`openai_error`, and `meta.fallback` on `meal_plan`) after deploy.
 - **Docs 12, 13, 14 are stale.** 14 is actively wrong (says nothing is deployed; it all is). 13 still states the old 50/10 scan limits.
 - **`dish-image` is dead code** — edge function, `dish-images` bucket and `recipes.image_path` all built, zero client references. Undeployed, costs nothing. Keep as a head start or delete; don't rediscover it confused.
 - `MODEL_RATES` in `ai-guard.ts` has no `gpt-image-1` entry, so if `dish-image` is ever deployed its cost logging will be silently wrong.
