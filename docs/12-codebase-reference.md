@@ -83,7 +83,7 @@ Supabase Auth + Google OAuth (`expo-auth-session` + `expo-web-browser`), session
 
 ## 7. AI / edge functions
 
-All AI is server-side Deno. **The client never holds a model key.** All five use `gpt-4o-mini`.
+All AI is server-side Deno. **The client never holds a model key.** All five use `gpt-4o-mini` — except `lookup-nutrition`, which uses `gpt-5.6-luna` (`reasoning_effort: "none"`, no `temperature`) since 2026-12-15; see `docs/18-evals.md`.
 
 ### `_shared/ai-guard.ts` (277 lines) — the pattern every endpoint follows
 
@@ -117,9 +117,9 @@ Defaults are overridden live by `app_config`. Messages in `ACTION_META` never me
 
 **Cost:** `costMicrosGpt4oMini(in,out) = in*15n + out*60n` USD micro-cents (BigInt, avoids float drift). **Hardcoded to gpt-4o-mini rates** — a different model needs a new variant or cost logging goes wrong.
 
-**Cache keys** (both normalize so near-identical inputs collide):
+**Cache keys** (both normalize so near-identical inputs share an entry):
 - `planCacheKey()` — calories → nearest 100, protein → nearest 10, sorted cuisines + restrictions, `normaliseIngredients()` (lowercase, split, trim, sort, 200-char cap). `FALLBACK_PLAN` (7 days) used if generation fails.
-- `nutritionCacheKey()` — lowercase, strip accents/punctuation/standalone numbers/unit words, cap 100. So `"1 medium bowl of rajma!"` ≡ `"rajma"`.
+- `nutritionCacheKey()` — lowercase, strip accents/punctuation, collapse spaces, cap 100, prefix `v2:`. **Quantities and units are kept** (since 2026-12-15): `"3 Roti!"` → `v2:3 roti`, distinct from `v2:1 roti`. The old key stripped them, so every quantity shared the first-cached answer; old rows are simply never read.
 - `toMealKey()` in `features/recipe/useRecipe.ts` mirrors the server's so client lookups match.
 
 **Client path:** `lib/aiClient.ts` → `invokeAI<T>()` throws typed `AIError` with code `rate_limited` | `upgrade_required` | `openai_error` | `unauthorized` | `unknown`; also treats a 200 carrying `{error}` as failure. **Prefer `useAI()`** from `features/pro/ProContext` — same thing but routes 429s to the global toast.

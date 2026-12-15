@@ -2,24 +2,29 @@ import "@supabase/functions-js/edge-runtime.d.ts";
 import { asResponse, corsPreflight, guard, json } from "../_shared/ai-guard.ts";
 
 const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
+const MODEL = "gpt-5.6-luna";
 
 const SYSTEM_PROMPT =
   "You are a precise Indian nutrition expert. You estimate calories and macros for Indian dishes " +
   "using standard recipe values. You always return valid JSON only — no prose, no markdown.";
 
-// "1 medium Bowl of  rajma! "  → "rajma"
-// Strips numbers/units so "1 bowl rajma" and "rajma" share a cache entry.
+// "3 Medium Bowls of  rajma! "  → "v2:3 medium bowls of rajma"
+// Quantity and units MUST stay in the key: the cache is global across users and
+// callers use the returned numbers as-is, so "1 roti" and "3 roti" sharing an
+// entry would give every user the first-cached quantity's calories.
+// Only case, accents, punctuation and spacing are normalised. The "v2:" prefix
+// retires rows written by the old quantity-stripping key without a migration.
+// Returns "" (no cache read/write) when nothing is left after normalising.
 function nutritionCacheKey(q: string): string {
-  return q
+  const normalised = q
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\b\d+(\.\d+)?\b/g, " ")
-    .replace(/\b(small|medium|large|bowl|bowls|plate|plates|piece|pieces|cup|cups|tbsp|tsp|g|gm|gms|ml|l|kg)\b/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 100);
+  return normalised ? `v2:${normalised}` : "";
 }
 
 Deno.serve(async (req) => {
@@ -61,7 +66,7 @@ Deno.serve(async (req) => {
 
     const openaiKey = Deno.env.get("OPENAI_API_KEY");
     if (!openaiKey) {
-      await recordOutcome({ status: "openai_error" });
+      await recordOutcome({ status: "openai_error", model: MODEL });
       return json({ error: "OpenAI not configured" }, 500);
     }
 
@@ -95,12 +100,12 @@ Rules:
           "Authorization": `Bearer ${openaiKey}`,
         },
         body: JSON.stringify({
-          model: "gpt-4o-mini",
+          model: MODEL,
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user",   content: prompt },
           ],
-          temperature:     0.3,
+          reasoning_effort: "none",
           response_format: { type: "json_object" },
         }),
       });
@@ -111,7 +116,7 @@ Rules:
       if (!content) throw new Error("No response from OpenAI");
       nutrition = JSON.parse(content);
     } catch (err) {
-      await recordOutcome({ status: "openai_error", meta: { error: String(err) } });
+      await recordOutcome({ status: "openai_error", model: MODEL, meta: { error: String(err) } });
       return json({ error: "Could not look up nutrition, please try again" }, 502);
     }
 
@@ -130,6 +135,7 @@ Rules:
 
     await recordOutcome({
       status:     "success",
+      model:      MODEL,
       tokens_in:  tokensIn,
       tokens_out: tokensOut,
       meta:       { query_key: key },

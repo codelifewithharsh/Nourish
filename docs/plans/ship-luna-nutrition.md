@@ -1,6 +1,6 @@
 # Plan — Fix the nutrition cache key, then move text lookup to gpt-5.6-luna
 
-*Written 2026-10-14, updated 2026-10-15 (cache bug confirmed, made Part 1). Status: **not started**. Owner: Harsh. Hand this file to an agent: "Implement docs/plans/ship-luna-nutrition.md".*
+*Written 2026-10-14, updated 2026-10-15 (cache bug confirmed, made Part 1). Status: **implemented 2026-12-15, awaiting deploy** (branch `ship/luna-nutrition`). Price verified on OpenAI's pricing page 2026-12-15. Eval re-run skipped at Harsh's request; deno check passes apart from a pre-existing error at `ai-guard.ts:190`. Owner: Harsh. Hand this file to an agent: "Implement docs/plans/ship-luna-nutrition.md".*
 
 Two changes to one edge function, shipped together in **one deploy** but as **two separate commits**, so the model switch can be rolled back without bringing the cache bug back.
 
