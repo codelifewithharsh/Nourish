@@ -2,6 +2,7 @@ import "@supabase/functions-js/edge-runtime.d.ts";
 import { asResponse, corsPreflight, guard, json } from "../_shared/ai-guard.ts";
 
 const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
+const MODEL = "gpt-5.6-luna";
 
 const SYSTEM_PROMPT =
   "You are a precise Indian nutrition expert. You estimate calories and macros for Indian dishes " +
@@ -65,7 +66,7 @@ Deno.serve(async (req) => {
 
     const openaiKey = Deno.env.get("OPENAI_API_KEY");
     if (!openaiKey) {
-      await recordOutcome({ status: "openai_error" });
+      await recordOutcome({ status: "openai_error", model: MODEL });
       return json({ error: "OpenAI not configured" }, 500);
     }
 
@@ -99,12 +100,12 @@ Rules:
           "Authorization": `Bearer ${openaiKey}`,
         },
         body: JSON.stringify({
-          model: "gpt-4o-mini",
+          model: MODEL,
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user",   content: prompt },
           ],
-          temperature:     0.3,
+          reasoning_effort: "none",
           response_format: { type: "json_object" },
         }),
       });
@@ -115,7 +116,7 @@ Rules:
       if (!content) throw new Error("No response from OpenAI");
       nutrition = JSON.parse(content);
     } catch (err) {
-      await recordOutcome({ status: "openai_error", meta: { error: String(err) } });
+      await recordOutcome({ status: "openai_error", model: MODEL, meta: { error: String(err) } });
       return json({ error: "Could not look up nutrition, please try again" }, 502);
     }
 
@@ -134,6 +135,7 @@ Rules:
 
     await recordOutcome({
       status:     "success",
+      model:      MODEL,
       tokens_in:  tokensIn,
       tokens_out: tokensOut,
       meta:       { query_key: key },

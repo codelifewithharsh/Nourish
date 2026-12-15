@@ -138,6 +138,10 @@ export interface GuardErr {
 const MODEL_RATES: Record<string, { in: bigint; out: bigint }> = {
   // $0.15 / 1M input, $0.60 / 1M output
   "gpt-4o-mini": { in: 15n, out: 60n },
+  // $0.20 / 1M input, $1.20 / 1M output (standard, <=272K context; verified on
+  // developers.openai.com/api/docs/pricing 2026-12-15). Output includes hidden
+  // reasoning tokens — 0 with reasoning_effort "none".
+  "gpt-5.6-luna": { in: 20n, out: 120n },
 };
 
 const DEFAULT_MODEL = "gpt-4o-mini";
