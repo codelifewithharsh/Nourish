@@ -7,19 +7,23 @@ const SYSTEM_PROMPT =
   "You are a precise Indian nutrition expert. You estimate calories and macros for Indian dishes " +
   "using standard recipe values. You always return valid JSON only — no prose, no markdown.";
 
-// "1 medium Bowl of  rajma! "  → "rajma"
-// Strips numbers/units so "1 bowl rajma" and "rajma" share a cache entry.
+// "3 Medium Bowls of  rajma! "  → "v2:3 medium bowls of rajma"
+// Quantity and units MUST stay in the key: the cache is global across users and
+// callers use the returned numbers as-is, so "1 roti" and "3 roti" sharing an
+// entry would give every user the first-cached quantity's calories.
+// Only case, accents, punctuation and spacing are normalised. The "v2:" prefix
+// retires rows written by the old quantity-stripping key without a migration.
+// Returns "" (no cache read/write) when nothing is left after normalising.
 function nutritionCacheKey(q: string): string {
-  return q
+  const normalised = q
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\b\d+(\.\d+)?\b/g, " ")
-    .replace(/\b(small|medium|large|bowl|bowls|plate|plates|piece|pieces|cup|cups|tbsp|tsp|g|gm|gms|ml|l|kg)\b/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 100);
+  return normalised ? `v2:${normalised}` : "";
 }
 
 Deno.serve(async (req) => {
