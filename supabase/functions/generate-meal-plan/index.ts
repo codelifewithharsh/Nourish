@@ -2,6 +2,7 @@ import "@supabase/functions-js/edge-runtime.d.ts";
 import { asResponse, corsPreflight, guard, json } from "../_shared/ai-guard.ts";
 
 const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
+const MODEL = "gpt-5.6-luna";
 
 const FALLBACK_PLAN = {
   days: [
@@ -289,6 +290,7 @@ Deno.serve(async (req) => {
 
     const openaiKey = Deno.env.get("OPENAI_API_KEY");
     let plan: unknown = FALLBACK_PLAN;
+    let generated = false;
     let tokensIn  = 0;
     let tokensOut = 0;
 
@@ -301,12 +303,12 @@ Deno.serve(async (req) => {
             "Authorization": `Bearer ${openaiKey}`,
           },
           body: JSON.stringify({
-            model: "gpt-4o-mini",
+            model: MODEL,
             messages: [
               { role: "system", content: SYSTEM_PROMPT },
               { role: "user",   content: buildUserPrompt(profile as ProfileShape) },
             ],
-            temperature:     0.7,
+            reasoning_effort: "none",
             response_format: { type: "json_object" },
           }),
         });
@@ -316,11 +318,12 @@ Deno.serve(async (req) => {
         tokensOut = result.usage?.completion_tokens ?? 0;
         if (content) {
           const parsed = JSON.parse(content);
-          if (parsed.days?.length === 7) plan = parsed;
+          if (parsed.days?.length === 7) { plan = parsed; generated = true; }
         }
       } catch (err) {
         await recordOutcome({
           status: "openai_error",
+          model:  MODEL,
           meta:   { error: String(err) },
         });
         return json({ error: "Could not generate plan, please try again" }, 502);
@@ -335,7 +338,9 @@ Deno.serve(async (req) => {
         { onConflict: "user_id" },
       );
 
-    if (g.admin) {
+    // Never share the fallback: a bad reply would otherwise be served to
+    // every user with this profile until the cache entry is replaced.
+    if (g.admin && generated) {
       await g.admin
         .from("meal_plan_cache")
         .upsert({ cache_key: key, plan, generated_at: new Date().toISOString() },
@@ -344,9 +349,10 @@ Deno.serve(async (req) => {
 
     await recordOutcome({
       status:     "success",
+      model:      MODEL,
       tokens_in:  tokensIn,
       tokens_out: tokensOut,
-      meta:       { cache_key: key },
+      meta:       { cache_key: key, fallback: !generated },
     });
 
     return json({ plan, cached: false });

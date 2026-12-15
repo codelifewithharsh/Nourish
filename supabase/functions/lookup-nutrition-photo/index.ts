@@ -2,7 +2,7 @@ import "@supabase/functions-js/edge-runtime.d.ts";
 import { asResponse, corsPreflight, guard, json } from "../_shared/ai-guard.ts";
 
 const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-const MODEL          = "gpt-4o-mini";
+const MODEL          = "gpt-5.6-luna";
 
 // Vision-model estimate of an Indian plate.
 //
@@ -115,8 +115,8 @@ Deno.serve(async (req) => {
       : "image/jpeg";
 
     // No cache lookup: every photo is unique, so a photo-level cache would
-    // never hit. Per-item macros still flow through nutrition_cache on the
-    // client side when an item is confirmed.
+    // never hit. Per-item macros from the model go straight to the review
+    // sheet; nutrition_cache is used only by the text lookup.
     const { recordOutcome } = g.start();
 
     const openaiKey = Deno.env.get("OPENAI_API_KEY");
@@ -154,7 +154,7 @@ Deno.serve(async (req) => {
               ],
             },
           ],
-          temperature:     0.2,
+          reasoning_effort: "none",
           response_format: { type: "json_object" },
         }),
       });
