@@ -107,7 +107,7 @@ What each row taught:
 
 1. **Data leakage.** My first prompt rewrite used "3 roti, 35g flour" as its example — a test question with its own answer. Rule: check every prompt for test data. *The cleaner a jump looks, the more suspicious to be.*
 2. **Selecting and validating on the same set.** I picked Luna using the same 21 dishes I measured on. With a small set, the winner may just suit those dishes. The fix is a **held-out set** run once at the end. *(Not done — a known gap.)*
-3. **What you test decides what you catch.** The app's cache key strips quantities (`"4 roti"` → `roti`), so it may return 1 roti's calories for 4. My eval calls the model directly and **cannot see this** — only an end-to-end eval through the edge function could.
+3. **What you test decides what you catch.** The app's cache key strips quantities (`"4 roti"` → `roti`), so it may return 1 roti's calories for 4. My eval calls the model directly and **cannot see this** — only an end-to-end eval through the edge function could. *(Fixed 2026-12-15: the key now keeps quantities — `v2:4 roti`.)*
 4. **Suspect the answer key too.** Chole failed for *every* model. When everything fails one case, check the reference (35g dry chana may be too small) before blaming models.
 5. **Prompt fixes that overfit.** Putting the answer key's assumptions (our katori size) into the prompt would raise the score without helping any user.
 6. **Model settings aren't portable.** Reasoning models reject `temperature`; one "model swap" can silently be two changes.
