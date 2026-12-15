@@ -227,9 +227,9 @@ listeners.forEach(fn => fn());
 
 About fifteen lines, and **the one place the no-state-library decision visibly cost us code.** A second flow like this would justify React Query rather than a second hand-rolled pub/sub.
 
-### 4.4 No photo cache, but per-item cache reuse
+### 4.4 No cache on the photo path
 
-Every photo is unique, so a photo-level cache would never hit — the function doesn't even try. But once the model has named an item, "roti" is just a text query, and it resolves through the existing `nutrition_cache` via `nutritionCacheKey()`. One source of truth for dish macros, and the cache economics come free.
+Every photo is unique, so a photo-level cache would never hit — the function doesn't even try. Photo items are **not** looked up in `nutrition_cache` either: the vision model's per-item macros go straight to the review sheet and then into `daily_logs`. Only the text path (`lookup-nutrition`) uses `nutrition_cache`. (A comment in `lookup-nutrition-photo/index.ts` claims per-item macros flow through the cache on the client — they don't; no client code calls it.)
 
 ## 5. The guard: one pattern, every AI endpoint
 
@@ -295,7 +295,7 @@ Three things about this worth internalizing:
 | `recipe` | 8 | 2 | `get-recipe` | `recipes`, global by `meal_key` |
 | `swap` | 5 | 1 | `swap-meal` | none |
 | `nutrition` | 20 | 3 | `lookup-nutrition` | `nutrition_cache`, normalized query |
-| `photo` | 6 | 2 | `lookup-nutrition-photo` | none (per-item reuse instead) |
+| `photo` | 6 | 2 | `lookup-nutrition-photo` | none |
 
 All on `gpt-4o-mini`. `costMicros(in, out, model)` prices per model from a `MODEL_RATES` table; unknown models fall back to gpt-4o-mini rates so logging never crashes — which means **adding a model without adding its rate silently mis-prices**, the one sharp edge here.
 
